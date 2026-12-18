@@ -1,0 +1,41 @@
+name: projectpulse
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: projectpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-projectpulse}
+      POSTGRES_DB: projectpulse
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U projectpulse -d projectpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        VITE_ENABLE_DEMO_LOGIN: ${VITE_ENABLE_DEMO_LOGIN:-true}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://projectpulse:${POSTGRES_PASSWORD:-projectpulse}@db:5432/projectpulse?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env - generate one with: openssl rand -hex 32}
+      JWT_EXPIRES_IN: 7d
+      SERVE_CLIENT: "true"
+      SEED_ON_START: ${SEED_ON_START:-true}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:4000}
+
+volumes:
+  pgdata:
