@@ -18,8 +18,10 @@ app.use(helmet());
 app.use(
   cors({
     origin(origin, cb) {
-      // No Origin header = same-origin / curl / server-to-server.
-      if (!origin || env.clientOrigins.includes(origin)) return cb(null, true);
+      // Allow same-origin / curl / server-to-server, configured origins, and Render domains.
+      if (!origin || env.clientOrigins.includes(origin) || origin.endsWith('.onrender.com')) {
+        return cb(null, true);
+      }
       return cb(new ApiError(403, 'Origin not allowed by CORS policy'));
     },
     exposedHeaders: ['Content-Disposition'],
